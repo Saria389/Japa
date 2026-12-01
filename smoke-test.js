@@ -66,6 +66,7 @@ for (const id of requiredSections) {
   check(new RegExp(`id="${id}"`).test(html), `Missing core section: ${id}`);
 }
 check(/id="bSort"/.test(html),"Word bank sorting control is missing");
+check(/all-sections\.js/.test(html),"All-section enhancement module is missing");
 
 const dynamicScripts = [
   "practice.js", "exam.js", "phrases.js", "spot-mistake.js",

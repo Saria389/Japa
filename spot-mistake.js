@@ -61,7 +61,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>.sp-tok{margin:4px;font-si
 $("#nav").insertAdjacentHTML("beforeend", `<a href="#spot" data-page="spot" data-ar="🔍 اكتشف الخطأ">🔍 اكتشف الخطأ</a>`);
 $("main").insertAdjacentHTML("beforeend", `<div id="spot" class="page-section"><section class="box"><h2>اختبار العثور على الخطأ 🔍</h2><div id="sBox"></div></section></div>`);
 
-const speak = (t, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = VC[l]; u.rate = .85; speechSynthesis.speak(u) };
+const speak = (t, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = VC[l]; u.rate = .68; speechSynthesis.speak(u) };
 const toks = t => t.includes("/") ? t.split("/") : t.split(" ");
 const join = (l, a) => l === "ja" ? a.join("") : a.join(" ");
 let Q = null;

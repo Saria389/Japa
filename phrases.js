@@ -25,7 +25,9 @@ const PH = [
  ["🍜", "المطعم", P("二人です。|ふたりです。|futari desu.|نحن شخصان.;おすすめは何ですか。|おすすめはなんですか。|osusume wa nan desu ka.|ما الذي تنصح به؟;ハラールの料理はありますか。|ハラールのりょうりはありますか。|haraaru no ryouri wa arimasu ka.|هل يوجد طعام حلال؟;豚肉とアルコールはだめです。|ぶたにくとアルコールはだめです。|butaniku to arukooru wa dame desu.|لا أتناول لحم الخنزير ولا الكحول.;お水をください。|おみずをください。|omizu o kudasai.|ماءً من فضلك.;お会計をお願いします。|おかいけいをおねがいします。|okaikei o onegaishimasu.|الحساب من فضلك.")],
  ["🚆", "المواصلات", P("この電車は新宿に止まりますか。|このでんしゃはしんじゅくにとまりますか。|kono densha wa shinjuku ni tomarimasu ka.|هل يتوقف هذا القطار في شينجوكو؟;切符売り場はどこですか。|きっぷうりばはどこですか。|kippu uriba wa doko desu ka.|أين مكتب بيع التذاكر؟;次は何駅ですか。|つぎはなにえきですか。|tsugi wa nani eki desu ka.|ما المحطة التالية؟;ここで降ります。|ここでおります。|koko de orimasu.|سأنزل هنا.;この住所までお願いします。|このじゅうしょまでおねがいします。|kono juusho made onegaishimasu.|إلى هذا العنوان من فضلك (للتاكسي).")],
  ["🏨", "الفندق", P("チェックインをお願いします。|チェックインをおねがいします。|chekkuin o onegaishimasu.|أريد تسجيل الدخول من فضلك.;Wi-Fiのパスワードは何ですか。|ワイファイのパスワードはなんですか。|waifai no pasuwaado wa nan desu ka.|ما كلمة مرور الواي فاي؟;荷物を預かってもらえますか。|にもつをあずかってもらえますか。|nimotsu o azukatte moraemasu ka.|هل يمكنكم الاحتفاظ بأمتعتي؟;部屋の鍵をなくしました。|へやのかぎをなくしました。|heya no kagi o nakushimashita.|أضعت مفتاح الغرفة.;チェックアウトは何時ですか。|チェックアウトはなんじですか。|chekkuauto wa nanji desu ka.|متى موعد تسجيل الخروج؟")],
- ["🙏", "المجاملات", P("お元気ですか。|おげんきですか。|ogenki desu ka.|كيف حالك؟;おかげさまで元気です。|おかげさまでげんきです。|okagesama de genki desu.|بخير والحمد لله.;お疲れ様です。|おつかれさまです。|otsukaresama desu.|يعطيك العافية (تحية بين الزملاء).;すみません、もう一度お願いします。|すみません、もういちどおねがいします。|sumimasen, mou ichido onegaishimasu.|عذراً، مرة أخرى من فضلك.;ゆっくり話してください。|ゆっくりはなしてください。|yukkuri hanashite kudasai.|تكلّم ببطء من فضلك.;よろしくお伝えください。|よろしくおつたえください。|yoroshiku otsutae kudasai.|بلّغ تحياتي.")]
+ ["🙏", "المجاملات", P("お元気ですか。|おげんきですか。|ogenki desu ka.|كيف حالك؟;おかげさまで元気です。|おかげさまでげんきです。|okagesama de genki desu.|بخير والحمد لله.;お疲れ様です。|おつかれさまです。|otsukaresama desu.|يعطيك العافية (تحية بين الزملاء).;すみません、もう一度お願いします。|すみません、もういちどおねがいします。|sumimasen, mou ichido onegaishimasu.|عذراً، مرة أخرى من فضلك.;ゆっくり話してください。|ゆっくりはなしてください。|yukkuri hanashite kudasai.|تكلّم ببطء من فضلك.;よろしくお伝えください。|よろしくおつたえください。|yoroshiku otsutae kudasai.|بلّغ تحياتي.")],
+ ["🏥", "الصحة والطوارئ", P("お腹が痛いです。|おなかがいたいです。|onaka ga itai desu.|بطني يؤلمني.;頭が痛いです。|あたまがいたいです。|atama ga itai desu.|رأسي يؤلمني.;熱があります。|ねつがあります。|netsu ga arimasu.|عندي حمى.;薬を飲んでもいいですか。|くすりをのんでもいいですか。|kusuri o nonde mo ii desu ka.|هل يمكنني تناول الدواء؟;一番近い病院はどこですか。|いちばんちかいびょういんはどこですか。|ichiban chikai byouin wa doko desu ka.|أين أقرب مستشفى؟")],
+ ["💼", "الدراسة والعمل", P("自己紹介をお願いします。|じこしょうかいをおねがいします。|jikoshoukai o onegaishimasu.|عرّف بنفسك من فضلك.;週に何日働けますか。|しゅうになんにちはたらけますか。|shuu ni nannichi hatarakemasu ka.|كم يوماً يمكنك العمل؟;この仕事は何時からですか。|このしごとはなんじからですか。|kono shigoto wa nanji kara desu ka.|متى يبدأ هذا العمل؟;給料はいくらですか。|きゅうりょうはいくらですか。|kyuuryou wa ikura desu ka.|كم هو الراتب؟;結果はいつ連絡しますか。|けっかはいつれんらくしますか。|kekka wa itsu renraku shimasu ka.|متى سيبلغونني بالنتيجة؟")],
 ];
 $("#nav").insertAdjacentHTML("beforeend", `<a href="#phrases" data-page="phrases" data-ar="🗣️ عبارات سريعة">🗣️ عبارات سريعة</a>`);
 $("main").insertAdjacentHTML("beforeend", `<div id="phrases" class="page-section"><section class="box"><h2>عبارات سريعة للحياة في اليابان 🗣️</h2>
@@ -41,11 +43,17 @@ function render() {
 $("#phrases").addEventListener("click", e => { const b = e.target.closest("[data-phc]"); if (b) { cur = +b.dataset.phc; render() } });
 render();
 
-/* تظهر لليابانية فقط */
+/* العبارات السريعة متاحة لكل اللغات */
 const sync = () => {
-  const ja = S.store.get("learnLang", "ja") === "ja";
-  $$('nav a[data-page="phrases"]').forEach(a => a.style.display = ja ? "" : "none");
-  if (!ja && ($(".page-section.active-page") || {}).id === "phrases") $('[data-page="home"]').click();
+  const language = S.store.get("learnLang", "ja");
+  $$('nav a[data-page="phrases"]').forEach(a => a.style.display = "");
+  const title = $("#phrases h2");
+  if (title) title.textContent = ({
+    ja:"عبارات سريعة للحياة في اليابان 🗣️",
+    en:"عبارات سريعة للحياة بالإنجليزية 🗣️",
+    tr:"عبارات سريعة للحياة بالتركية 🗣️",
+    ar:"عبارات سريعة للحياة بالعربية 🗣️"
+  })[language];
 };
 document.addEventListener("change", e => { if (e.target.id === "learnLang") setTimeout(sync, 0) });
 setTimeout(sync, 0);

@@ -33,7 +33,7 @@ function score(heard, item, l) {
 
 /* ===== الأسئلة ===== */
 const pool = () => Object.values(S.LEVELS).flatMap(L => L.lessons.flatMap(ls => [...ls.vocab, ...ls.sentences]));
-const speak = (t, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = VC[l]; u.rate = .85; speechSynthesis.speak(u) };
+const speak = (t, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = VC[l]; u.rate = .68; speechSynthesis.speak(u) };
 let Q = null, rec = null;
 
 function intro() {

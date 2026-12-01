@@ -386,7 +386,7 @@ html[data-theme=dark][data-atmos] body{background-image:linear-gradient(rgba(10,
 <div id="bank" class="page-section"><section class="box"><h2>بنك المفردات 📚</h2>
 <div class="tabs sub"><button class="tab-btn active" data-t="pBank">البنك</button><button class="tab-btn" data-t="pFav">⭐ المفضلة</button><button class="tab-btn" data-t="pMyw">📒 قاموسي</button><button class="tab-btn" data-t="pSrs">🔁 مراجعة متباعدة</button></div>
 <div id="ctxBox"></div>
-<div id="pBank" class="tab-content active"><div class="speed-row"><input type="text" id="bQ" placeholder="🔍 ابحث: ياباني / روماجي / عربي" style="flex:1;min-width:200px"><select id="bLv"></select></div><div class="words-grid" id="bList"></div></div>
+<div id="pBank" class="tab-content active"><div class="speed-row"><input type="text" id="bQ" placeholder="🔍 ابحث: كلمة / روماجي / عربي" style="flex:1;min-width:200px"><select id="bLv"></select><select id="bSort"><option value="original">ترتيب المستويات</option><option value="alpha">أبجدياً</option><option value="meaning">حسب المعنى العربي</option></select></div><div class="words-grid" id="bList"></div></div>
 <div id="pFav" class="tab-content"><p>اضغط ☆ على أي كلمة لإضافتها هنا، و 🔁 لإدخالها في المراجعة، و 💬 لأمثلة السياق.</p><div class="words-grid" id="fList"></div></div>
 <div id="pMyw" class="tab-content"><p>أضف كلماتك الخاصة، تظهر في البنك والمراجعة والاختبارات.</p>
 <div class="grid-auto"><input type="text" id="mJp" placeholder="الكلمة (ياباني)"><input type="text" id="mKa" placeholder="القراءة بالكانا"><input type="text" id="mRo" placeholder="روماجي"><input type="text" id="mAr" placeholder="المعنى بالعربي"></div>
@@ -1014,10 +1014,13 @@ function wordRow(w){const f=fav.includes(w.jp);return `<div class="word-card"><d
 $("#bLv").innerHTML='<option value="">كل المستويات</option>'+[...Object.keys(LEVELS),"قاموسي"].map(l=>`<option>${l}</option>`).join("");
 function renderBank(){const q=$("#bQ").value.trim().toLowerCase(),lv=$("#bLv").value;
   const r=ALL().filter(w=>(!lv||w.lv===lv)&&(!q||[w.jp,w.ka,w.ro,w.ar].some(x=>String(x).toLowerCase().includes(q))));
-  $("#bList").innerHTML=r.slice(0,150).map(wordRow).join("")||"<p>لا نتائج.</p>"}
+  const sort=$("#bSort")?$("#bSort").value:"original";
+  if(sort==="alpha")r.sort((a,b)=>String(a.jp).localeCompare(String(b.jp),"ar"));
+  if(sort==="meaning")r.sort((a,b)=>String(a.ar).localeCompare(String(b.ar),"ar"));
+  $("#bList").innerHTML=r.slice(0,300).map(wordRow).join("")||"<p>لا توجد مفردات مطابقة للبحث.</p>"}
 function renderFav(){$("#fList").innerHTML=ALL().filter(w=>fav.includes(w.jp)).map(wordRow).join("")||"<p>لا مفضلات بعد.</p>"}
 function renderMyw(){$("#mList").innerHTML=myw.map((w,i)=>`<div class="entry"><button class="del" data-delw="${i}">✕</button><b class="jp">${esc(w.jp)}</b> — ${esc(w.ka)} — ${esc(w.ar)}</div>`).join("")||"<p>قاموسك فارغ.</p>"}
-$("#bQ").oninput=renderBank;$("#bLv").onchange=renderBank;
+$("#bQ").oninput=renderBank;$("#bLv").onchange=renderBank;if($("#bSort"))$("#bSort").onchange=renderBank;
 $("#mAdd").onclick=()=>{const jp=$("#mJp").value.trim(),ar=$("#mAr").value.trim();if(!jp||!ar)return;
   myw.push({jp,ka:$("#mKa").value.trim()||jp,ro:$("#mRo").value.trim(),ar});["#mJp","#mKa","#mRo","#mAr"].forEach(i=>$(i).value="");save();renderMyw();renderBank()};
 function ctx(jp){const out=[];

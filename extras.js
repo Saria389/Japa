@@ -158,7 +158,7 @@ function xShow() {
       <button class="btn-action" id="xPlay" style="font-size:30px;margin:8px">🔊</button> <button class="btn-action btn-ghost" id="xSlow">🐢</button>
       <input type="text" id="xIn" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:12px" placeholder="اكتب هنا ثم Enter">
       <div class="speed-row" style="justify-content:center"><button class="btn-action" id="xCheck">تحقّق ✓</button><button class="btn-action btn-ghost" id="xHint">💡 تلميح: المعنى</button></div><div class="feedback" id="xF"></div>`;
-    const play = slow => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say1(w)); u.lang = { ja: "ja-JP", en: "en-US", tr: "tr-TR", ar: "ar-SA" }[lg()]; u.rate = slow ? .5 : .85; speechSynthesis.speak(u) };
+    const play = slow => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say1(w)); u.lang = { ja: "ja-JP", en: "en-US", tr: "tr-TR", ar: "ar-SA" }[lg()]; u.rate = slow ? .46 : .68; speechSynthesis.speak(u) };
     $("#xPlay").onclick = () => play(); $("#xSlow").onclick = () => play(1); play();
     $("#xHint").onclick = () => { const f = $("#xF"); f.className = "feedback"; f.style.display = "block"; f.textContent = "المعنى: " + w[3] };
     const check = () => {

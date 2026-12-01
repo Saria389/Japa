@@ -7,11 +7,11 @@
 (() => {
 const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
 const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
-const CFG = Object.assign({ speed: 1, fx: true, voices: {} }, LS.get("audio_cfg", {}));
+const CFG = Object.assign({ speed: .86, fx: true, voices: {} }, LS.get("audio_cfg", {}));
 const save = () => LS.set("audio_cfg", CFG);
 const TAG = { ja: "ja-JP", en: "en-US", tr: "tr-TR", ar: "ar-SA" };
 const NAME = { ja: "اليابانية", en: "الإنجليزية", tr: "التركية", ar: "العربية" };   // بدون أعلام: ويندوز يعرضها كحروف (JP, GB)
-const BASE = { ja: .88, en: .92, tr: .9, ar: .78 };   // العربية أبطأ قليلاً للوضوح
+const BASE = { ja: .72, en: .74, tr: .72, ar: .68 };   // سرعة تعليمية بطيئة وواضحة لكل اللغات
 const SAMPLE = { ja: "こんにちは。わたしはサリです。よろしくおねがいします。", en: "Hello! My name is Sari. Nice to meet you.", tr: "Merhaba! Benim adım Sari. Memnun oldum.", ar: "مرحباً بكم. اسمي ساري، وتشرفت بمعرفتكم. اليوم سنتعلم العربية خطوة بخطوة." };
 const learn = () => LS.get("learnLang", "ja");
 const ua = navigator.userAgent;
@@ -101,7 +101,7 @@ if (synth) {
 
 function speak(text, opt = {}) {
   if (!synth) return; synth.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.rate = opt.slow ? .5 : .9; if (opt.lang) u.lang = TAG[opt.lang] || opt.lang; if (opt.el) u._el = opt.el;
+  const u = new SpeechSynthesisUtterance(text); u.rate = opt.slow ? .48 : .72; if (opt.lang) u.lang = TAG[opt.lang] || opt.lang; if (opt.el) u._el = opt.el;
   synth.speak(u);
 }
 
@@ -119,7 +119,7 @@ function playAll(items, btn) {
     const it = items[i++], u = new SpeechSynthesisUtterance(it.text);
     const language = detect(it.text);
     u.lang = TAG[language];
-    u.rate = (language === "ar" ? .78 : .9); u._el = it.el;
+    u.rate = (language === "ar" ? .68 : .72); u._el = it.el;
     if (it.el && it.el.scrollIntoView) it.el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     u.addEventListener("end", () => setTimeout(next, 450));
     u.addEventListener("error", e => { if (!/interrupted|canceled/.test(e.error)) setTimeout(next, 200) });
@@ -181,7 +181,7 @@ function renderVoices() {
 function mount(el) {
   box = el; if (!el) return;
   el.innerHTML = `<div class="u-gt">🔊 الصوت والنطق</div>
-  <div class="u-row"><span>سرعة النطق</span><div class="u-seg" id="aSpeed">${[[.8, "🐢 أبطأ"], [1, "عادي"], [1.15, "أسرع"]].map(([v, t]) => `<button type="button" data-speed="${v}" class="${CFG.speed === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
+  <div class="u-row"><span>سرعة النطق</span><div class="u-seg" id="aSpeed">${[[.72, "🐢 بطيء جداً"], [.86, "🐢 أبطأ"], [1, "عادي"], [1.15, "أسرع"]].map(([v, t]) => `<button type="button" data-speed="${v}" class="${CFG.speed === v ? "on" : ""}">${t}</button>`).join("")}</div></div>
   <div id="aVoices"></div>
   <div class="u-row"><span>مؤثرات الإجابات (صح / خطأ)</span><label class="u-switch"><input type="checkbox" id="aFx" ${CFG.fx ? "checked" : ""} aria-label="مؤثرات الإجابات"><i></i></label></div>
   <p class="u-note">💡 الأصوات التي في اسمها Natural أو Online أو Google هي الأوضح عادةً. زر 🐢 بجانب كل جملة يقرؤها ببطء.</p>`;

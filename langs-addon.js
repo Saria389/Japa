@@ -41,7 +41,7 @@ function gate() {
 const xp = n => { U().xp += n; U().d[today()] = (U().d[today()] || 0) + 1; save() };
 
 /* ===== الصوت ===== */
-const speak = (txt, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = VC[l || lang]; u.rate = .85; speechSynthesis.speak(u) };
+const speak = (txt, l) => { if (!("speechSynthesis" in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = VC[l || lang]; u.rate = .68; speechSynthesis.speak(u) };
 
 /* ===== هيكل الصفحة ===== */
 const nav = $("#nav"), main = $("main");

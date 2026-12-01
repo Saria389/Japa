@@ -65,6 +65,7 @@ const requiredSections = [
 for (const id of requiredSections) {
   check(new RegExp(`id="${id}"`).test(html), `Missing core section: ${id}`);
 }
+check(/id="bSort"/.test(html),"Word bank sorting control is missing");
 
 const dynamicScripts = [
   "practice.js", "exam.js", "phrases.js", "spot-mistake.js",
@@ -94,6 +95,7 @@ for (const [file, pattern, label] of interactiveChecks) {
 const audioSource = fs.readFileSync(path.join(root, "audio.js"), "utf8");
 check(/ar-SA/.test(audioSource), "Arabic speech locale ar-SA is missing");
 check(/Arabic|arabic|عربي/.test(audioSource), "Arabic voice ranking is missing");
+check(/ar: \.68/.test(audioSource),"Arabic slow speech speed is missing");
 const quizSource=fs.readFileSync(path.join(root,"quiz2.js"),"utf8");
 check(/data-mode="order"/.test(quizSource),"Quiz order mode is missing");
 check(/data-mode="grammar"/.test(quizSource),"Quiz grammar mode is missing");

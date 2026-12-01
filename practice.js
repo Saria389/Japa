@@ -209,7 +209,11 @@ function correctionHTML(r) {
   ${r.meaning ? `<p class="u-note">المعنى: ${esc(r.meaning)}</p>` : ""}`;
 }
 async function aiCorrect(text, topic, out) {
-  const Cl = window.SARI_CLOUD; if (!Cl) return;
+  const Cl = window.SARI_CLOUD;
+  if (!Cl) {
+    out.innerHTML = `<div class="warn">التصحيح الذكي غير متاح حالياً. يمكنك حفظ كتابتك في المفكرة ومراجعتها لاحقاً.</div>`;
+    return null;
+  }
   if (!Cl.user()) { out.innerHTML = `<p>${Cl.AI_ERR.login}</p>`; return null }
   out.innerHTML = `<p class="ai-thinking"><span>●</span><span>●</span><span>●</span></p><p class="u-note">يصحّح الذكاء الاصطناعي كتابتك…</p>`;
   const { data, err } = await Cl.ai("correct", { text, task_prompt: topic });

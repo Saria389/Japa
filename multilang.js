@@ -182,6 +182,7 @@ function apply(l) {
   LG = l; VL = VC[l]; store.set("learnLang", l); sel.value = l;
   const ja = l === "ja";
   Object.keys(S.LEVELS).forEach(k => delete S.LEVELS[k]); Object.assign(S.LEVELS, ja ? JA.L : { ...DATA[l].levels, ...((window.SARI_MORE || {})[l] || {}) });
+  if (S.mergeExpandedLessons) S.mergeExpandedLessons();
   S.DIALOGS.length = 0; S.DIALOGS.push(...(ja ? JA.D : DATA[l].dialogs));
   const ks = Object.keys(S.LEVELS);
   S.MODES.length = 0; S.MODES.push(...(ja ? [["hira", "هيراغانا"], ["kata", "كاتاكانا"]] : []), ...ks.map(k => [k, "مفردات " + k]));
@@ -198,7 +199,10 @@ function apply(l) {
   $(".brand span:last-child").textContent = HERO[l][1]; document.title = HERO[l][1];
   $$('nav a[data-page="kanji"],nav a[data-page="lab"],[data-ch="order"]').forEach(a => a.style.display = ja ? "" : "none");
   if (!ja && ["kanji", "lab"].includes(($(".page-section.active-page") || {}).id)) $('[data-page="home"]').click();
-  S.renderLevel(ks[0]); S.renderHome(); S.renderBank(); S.renderGram();
+  const course=store.get("course_progress_" + l, null);
+  if(course&&S.LEVELS[course.lv])S.renderLevel(course.lv);
+  else S.renderLevel(ks[0]);
+  S.renderHome(); S.renderBank(); S.renderGram();
 }
 sel.onchange = () => apply(sel.value);
 if (store.get("learnLang", "ja") !== "ja") apply(store.get("learnLang", "ja"));

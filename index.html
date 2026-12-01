@@ -813,6 +813,22 @@ $("#dialogs").innerHTML=DIALOGS.map(d=>`<div class="dlg"><h3>${d.t}</h3>`+d.l.ma
 /* ================= عرض المراحل ================= */
 const done=store.get("done",{});
 let curLv="N5";
+const courseLanguage=()=>store.get("learnLang","ja");
+const courseKey=lv=>`course_progress_${lv}`;
+const courseProgress=(lv=courseLanguage())=>{
+  const legacy=store.get("course_progress",null);
+  const saved=store.get(courseKey(lv),null);
+  if(!saved&&legacy&&typeof legacy==="object"){
+    store.set(courseKey(lv),legacy);
+  }
+  if(!saved&&legacy&&typeof legacy==="object")return legacy;
+  if(saved&&LEVELS[saved.lv])return saved;
+  return lv==="ja"?{lv:"N5",index:0}:{lv:Object.keys(LEVELS)[0]||"A1",index:0};
+};
+const saveCoursePosition=(lv,index)=>{
+  const language=courseLanguage();
+  store.set(courseKey(language),{lv,index});
+};
 function lvStats(lv){const n=LEVELS[lv].lessons.length;let d=0;for(let i=0;i<n;i++)if(done[lv+"-"+i])d++;return{n,d,pct:Math.round(d/n*100)}}
 function sentHTML([jp,kana,ro,ar]){
   return `<div class="sent"><div><div class="sent-jp">${jp}</div>${jp!==kana?`<div class="sent-kana">${kana}</div>`:""}<div class="sent-ro">${ro}</div><div class="sent-ar">${ar}</div></div>
@@ -822,11 +838,17 @@ function renderLevel(lv){
   curLv=lv;const L=LEVELS[lv];
   $$("#lvTabs .tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.lv===lv));
   const st=lvStats(lv);
+  const nextIndex=L.lessons.findIndex((ls,i)=>!done[lv+"-"+i]);
   let h=`<div class="lv-${lv}"><p><span class="lv-badge">${lv}</span> <b>${L.name}</b> — ${L.desc}</p>
   <div class="bar"><i style="width:${st.pct}%"></i></div><p style="font-size:14px">أنجزت ${st.d} من ${st.n} دروس</p>`;
+  if(nextIndex>=0){
+    h+=`<button type="button" class="btn-action" data-next-lesson="${lv}-${nextIndex}" style="margin-bottom:14px">تابع الدرس التالي: ${nextIndex+1}. ${L.lessons[nextIndex].title} ←</button>`;
+  }else{
+    h+=`<div class="warn">🎉 أكملت جميع دروس مستوى ${lv}. يمكنك الانتقال إلى الاختبارات أو المستوى التالي.</div>`;
+  }
   L.lessons.forEach((ls,i)=>{
     const isDone=!!done[lv+"-"+i];
-    h+=`<details class="lesson"><summary><span class="t"><span class="num">${i+1}</span>${ls.title}</span>${isDone?'<span class="done-mark">✔ مُنجز</span>':""}<span class="chev">▾</span></summary><div class="lesson-body">
+    h+=`<details class="lesson" data-course-lesson="${i}"><summary><span class="t"><span class="num">${i+1}</span>${ls.title}</span>${isDone?'<span class="done-mark">✔ مُنجز</span>':""}<span class="chev">▾</span></summary><div class="lesson-body">
     <p>${ls.intro}</p>
     <div class="sub-title">📖 المفردات</div><div class="words-grid">`+
     ls.vocab.map(([jp,kana,ro,ar])=>`<div class="word-card" data-say="${esc(kana.split(" / ")[0])}"><div><div class="word-jp">${jp}</div>${jp!==kana?`<div class="word-kana">${kana}</div>`:""}<div class="word-ro">${ro}</div><div class="word-ar">${ar}</div></div><span class="spk">🔊</span></div>`).join("")+
@@ -836,22 +858,47 @@ function renderLevel(lv){
     `<button class="btn-action done-btn ${isDone?"is-done":""}" data-done="${lv}-${i}">${isDone?"✔ مُنجز (اضغط للإلغاء)":"علّم الدرس كمُنجز ✓"}</button></div></details>`;
   });
   $("#lvContent").innerHTML=h+"</div>";
+  const progress=courseProgress();
+  if(progress.lv===lv){
+    const restored=$$(`#lvContent [data-course-lesson="${progress.index}"]`);
+    if(restored[0])restored[0].open=true;
+  }
 }
 $("#lvTabs").innerHTML=Object.keys(LEVELS).map(lv=>`<button class="tab-btn lv-${lv}" data-lv="${lv}">${lv}</button>`).join("");
-$$("#lvTabs .tab-btn").forEach(b=>b.onclick=()=>renderLevel(b.dataset.lv));
+$$("#lvTabs .tab-btn").forEach(b=>b.onclick=()=>{saveCoursePosition(b.dataset.lv,0);renderLevel(b.dataset.lv)});
+$("#lvContent").addEventListener("toggle",e=>{
+  const lesson=e.target.closest("[data-course-lesson]");
+  if(lesson&&lesson.open)saveCoursePosition(curLv,+lesson.dataset.courseLesson);
+});
+$("#lvContent").addEventListener("click",e=>{
+  const b=e.target.closest("[data-next-lesson]");
+  if(!b)return;
+  const [lv,indexText]=b.dataset.nextLesson.split("-");
+  const index=+indexText;
+  saveCoursePosition(lv,index);
+  renderLevel(lv);
+  const lesson=$$(`#lvContent [data-course-lesson="${index}"]`)[0];
+  if(lesson){lesson.open=true;lesson.scrollIntoView({block:"start",behavior:"smooth"})}
+});
 $("#lvContent").addEventListener("click",e=>{
   const b=e.target.closest("[data-done]");if(!b)return;
   const k=b.dataset.done;
   const openIdx=$$("#lvContent details").findIndex(d=>d.open);
   done[k]=!done[k];if(!done[k])delete done[k];
   store.set("done",done);renderLevel(curLv);renderHome();
+  if(done[k]){
+    const [lv,indexText]=k.split("-");
+    const index=+indexText;
+    const nextIndex=LEVELS[lv].lessons.findIndex((ls,i)=>i>index&&!done[lv+"-"+i]);
+    if(nextIndex>=0)saveCoursePosition(lv,nextIndex);
+  }
   const ds=$$("#lvContent details");if(ds[openIdx])ds[openIdx].open=true;
 });
 function renderHome(){
   $("#homeLevels").innerHTML=Object.keys(LEVELS).map(lv=>{const s=lvStats(lv);
    return `<div class="card lv-${lv}" style="cursor:pointer" data-golevel="${lv}"><span class="lv-badge">${lv}</span><h3 style="margin-top:8px">${LEVELS[lv].name.split("— ")[1]}</h3><div class="bar"><i style="width:${s.pct}%"></i></div><small style="color:var(--sub)">${s.d} / ${s.n} دروس</small></div>`}).join("");
 }
-$("#homeLevels").addEventListener("click",e=>{const c=e.target.closest("[data-golevel]");if(c){renderLevel(c.dataset.golevel);go("curriculum")}});
+$("#homeLevels").addEventListener("click",e=>{const c=e.target.closest("[data-golevel]");if(c){saveCoursePosition(c.dataset.golevel,0);renderLevel(c.dataset.golevel);go("curriculum")}});
 
 /* ================= الاختبارات ================= */
 const MODES=[["hira","هيراغانا"],["kata","كاتاكانا"],...Object.keys(LEVELS).map(l=>[l,"مفردات "+l])];
@@ -918,15 +965,23 @@ function go(id){
   if(!document.getElementById(id))id="home";
   $$(".page-section").forEach(p=>p.classList.toggle("active-page",p.id===id));
   $$("nav a").forEach(a=>a.classList.toggle("active-link",a.dataset.page===id));
+  $$("nav a").forEach(a=>{
+    if(a.dataset.page===id)a.setAttribute("aria-current","page");
+    else a.removeAttribute("aria-current");
+  });
   $("#nav").classList.remove("open");
-  if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+  if(location.hash!=="#"+id)history.pushState({page:id},"","#"+id);
+  store.set("last_page",id);
+  const navLink=$(`nav a[data-page="${id}"]`);
+  if(navLink)document.title=navLink.textContent.trim()+" — منصة تعلّم اللغات مع ساري";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.addEventListener("click",e=>{
   const l=e.target.closest("[data-page]");if(l){e.preventDefault();go(l.dataset.page)}
 });
 $("#menuBtn").onclick=()=>$("#nav").classList.toggle("open");
-window.addEventListener("hashchange",()=>go(location.hash.slice(1)));
+window.addEventListener("popstate",()=>go(location.hash.slice(1)||"home"));
+window.addEventListener("hashchange",()=>go(location.hash.slice(1)||"home"));
 
 const root=document.documentElement;
 const saved=store.get("theme",null);
@@ -1049,7 +1104,22 @@ function setAt(a){if(a)root.setAttribute("data-atmos",a);else root.removeAttribu
   $$("#atBtns .tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.at===a))}
 $("#atBtns").innerHTML=AT.map(([k,t])=>`<button class="tab-btn" data-at="${k}">${t}</button>`).join("");
 $("#bkExp").onclick=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download="sari-japanese-backup.json";a.click()};
-$("#bkImp").onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());Object.entries(o).forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}catch(x){alert("ملف غير صالح")}};
+$("#bkImp").onchange=async e=>{
+  const input=e.target;
+  try{
+    const o=JSON.parse(await input.files[0].text());
+    if(!o||typeof o!=="object"||Array.isArray(o))throw new Error("invalid backup");
+    const allowed=/^(done|fav|srs|myw|stats|diary|theme|learnLang|last_page|atmos|atmos_|ui_|course_progress|xp_day|x_|qz_|qz_best|best|exam_|pron_|sari_)/;
+    const entries=Object.entries(o).filter(([k])=>allowed.test(k));
+    if(!entries.length)throw new Error("empty backup");
+    entries.forEach(([k,v])=>localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v)));
+    location.reload();
+  }catch(x){
+    alert("ملف النسخة الاحتياطية غير صالح");
+  }finally{
+    input.value="";
+  }
+};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}
 
 /* أحداث مشتركة */
@@ -1068,7 +1138,23 @@ document.addEventListener("click",e=>{const t=e.target,g=a=>t.closest("["+a+"]")
 window.addEventListener("hashchange",()=>({me:renderMe,bank:renderBank,grammar:renderGram}[location.hash.slice(1)]||(()=>{}))());
 renderBank();renderFav();renderMyw();wRedraw();gen(0);readRender();renderGram();renderMe();setAt(store.get("atmos",""));
 window.SARI={$,$$,esc,store,LEVELS,DIALOGS,MODES,done,renderLevel,renderHome,renderBank,renderGram,startQuiz};
-renderLevel("N5");renderHome();renderDiary();
+function mergeExpandedLessons(){
+  const language=store.get("learnLang","ja");
+  const expanded=window.SARI_EXPANSION&&SARI_EXPANSION[language];
+  if(!expanded)return;
+  Object.keys(expanded).forEach(level=>{
+    if(!LEVELS[level])return;
+    const incoming=expanded[level];
+    incoming.forEach(extra=>{
+      if(!LEVELS[level].lessons.some(existing=>existing.title===extra.title))LEVELS[level].lessons.push(extra);
+    });
+  });
+}
+mergeExpandedLessons();
+window.SARI.mergeExpandedLessons=mergeExpandedLessons;
+const courseStart=courseProgress();
+renderLevel(LEVELS[courseStart.lv]?courseStart.lv:"N5");
+renderHome();renderDiary();
 if(location.hash)go(location.hash.slice(1));
 });
 </script>
@@ -1088,6 +1174,7 @@ if(location.hash)go(location.hash.slice(1));
 <script src="quiz2.js?v=2"></script>
 <script src="exam.js"></script>
 <script src="culture.js"></script>
+<script src="content-expansion.js"></script>
 <script src="ui.js"></script>
 <script src="themes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

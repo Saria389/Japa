@@ -91,10 +91,12 @@ document.addEventListener("click", async e => {
 /* ===== المزامنة ===== */
 async function push() {
   if (!user) return;
+  if (!navigator.onLine) { msg("لا يوجد اتصال بالإنترنت. سيُحاول الحفظ في السحابة عند عودة الاتصال.", 1); return false }
   const st = store.get("stats", {}), now = new Date().toISOString();
-  await sb.from("user_progress").upsert({ user_id: user.id, data: snapshot(), updated_at: now });
+  const progress=await sb.from("user_progress").upsert({ user_id: user.id, data: snapshot(), updated_at: now });
+  if(progress.error){msg("تعذّرت المزامنة: "+progress.error.message,1);return false}
   await sb.from("profiles").upsert({ id: user.id, xp: st.xp || 0, streak: streakOf(st.days), updated_at: now });
-  store.set("cloud_ts", now);
+  store.set("cloud_ts", now); return true;
 }
 const pushSoon = () => { clearTimeout(pushT); pushT = setTimeout(push, 4000) };
 /* أول دخول: ننشئ الملف الشخصي باسم الحساب (من Google أو من أول البريد) */

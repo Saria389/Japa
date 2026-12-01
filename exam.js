@@ -36,10 +36,15 @@ $("main").insertAdjacentHTML("beforeend", `<div id="exam" class="page-section"><
 let E = null, timer = null;
 function intro() {
   clearInterval(timer); E = null; const b = store.get("exam_best", {}), l = lg();
+  const session = store.get("exam_session", null);
+  const resumable = session && session.lv && MODELS[l].some(([lv]) => lv === session.lv) && session.end > Date.now();
   $("#exBox").innerHTML = `<div class="ex-models">${(MODELS[l] || []).filter(([lv]) => S.LEVELS[lv]).map(([lv, d]) => `<div class="card ex-model lv-${lv}"><span class="lv-badge">${lv}</span><h3>نموذج ${lv} — ${d}</h3>
     <p>20 سؤالاً · 20 دقيقة · النجاح من 60%</p>${b[l + "_" + lv] != null ? `<small>أفضل نتيجة: ${b[l + "_" + lv]}%</small>` : "<small>لم تجربه بعد</small>"}
     <button type="button" class="btn-action" data-exam="${lv}">ابدأ الامتحان ←</button></div>`).join("")}</div>
+    ${resumable ? `<div class="warn">لديك امتحان مؤقت غير مكتمل. <button type="button" class="btn-action" id="exResume" style="margin-inline-start:8px">استكمال الامتحان ←</button></div>` : ""}
     <p class="u-note">💡 نصيحة: قبل الامتحان راجع دروس المستوى ثم جرّب «التدريب». استخدم سماعات في قسم الاستماع.</p>`;
+  if(resumable) $("#exResume").onclick = () => resumeExam(session);
+  if(session&&!resumable) try{localStorage.removeItem("exam_session")}catch(e){}
 }
 function build(lv) {
   const L = S.LEVELS[lv], voc = L.lessons.flatMap(l => l.vocab), sents = L.lessons.flatMap(l => l.sentences);
@@ -56,7 +61,17 @@ function start(lv) {
   if (!S.LEVELS[lv]) return;
   if (!$("#exam").classList.contains("active-page")) { const a = $('nav a[data-page="exam"]'); if (a) a.click() }
   E = { lv, i: 0, qs: build(lv), ans: [], end: Date.now() + 20 * 60 * 1000 };
+  store.set("exam_session",{lv, i:0, ans:[], end:E.end});
   clearInterval(timer); timer = setInterval(tick, 1000); show();
+}
+function resumeExam(session) {
+  const lv=session.lv;
+  if(!S.LEVELS[lv]) return intro();
+  if(!$("#exam").classList.contains("active-page")) {
+    const a=$('nav a[data-page="exam"]'); if(a)a.click();
+  }
+  E={lv,i:Math.max(0,Math.min(+session.i||0,19)),qs:build(lv),ans:Array.isArray(session.ans)?session.ans:[],end:session.end};
+  clearInterval(timer); timer=setInterval(tick,1000); show();
 }
 function tick() {
   const t = $("#exTime"); if (!E || !t) return clearInterval(timer);
@@ -72,9 +87,9 @@ function show() {
   <div class="speed-row" style="justify-content:center;margin-top:16px">${E.i ? `<button type="button" class="btn-action btn-ghost" id="exPrev">→ السابق</button>` : ""}<button type="button" class="btn-action" id="exNext" ${E.ans[E.i] == null ? "disabled" : ""}>${E.i === E.qs.length - 1 ? "إنهاء وتصحيح ✓" : "التالي ←"}</button></div>
   <p class="u-note" style="text-align:center"><button type="button" class="u-playall" id="exQuit">إنهاء الامتحان الآن</button></p></div>`;
   tick();
-  $$("#exBox [data-xo]").forEach(b => b.onclick = () => { E.ans[E.i] = q.o[+b.dataset.xo]; $$("#exBox [data-xo]").forEach(x => x.classList.toggle("sel", x === b)); $("#exNext").disabled = false });
-  $("#exNext").onclick = () => { if (E.ans[E.i] == null) return; E.i++; show() };
-  if ($("#exPrev")) $("#exPrev").onclick = () => { E.i--; show() };
+  $$("#exBox [data-xo]").forEach(b => b.onclick = () => { E.ans[E.i] = q.o[+b.dataset.xo]; $$("#exBox [data-xo]").forEach(x => x.classList.toggle("sel", x === b)); $("#exNext").disabled = false; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}) });
+  $("#exNext").onclick = () => { if (E.ans[E.i] == null) return; E.i++; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}); show() };
+  if ($("#exPrev")) $("#exPrev").onclick = () => { E.i--; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}); show() };
   $("#exQuit").onclick = () => { if (confirm("هل تريد إنهاء الامتحان وتصحيح ما أجبت عنه؟")) finish() };
   if (q.auto && window.SARI_AUDIO) setTimeout(() => SARI_AUDIO.speak(q.auto, { lang: lg() }), 300);
 }
@@ -84,6 +99,7 @@ function finish() {
   E.qs.forEach((q, i) => { per[q.sec] = per[q.sec] || [0, 0]; per[q.sec][1]++; if (E.ans[i] === q.a) { sc++; per[q.sec][0]++ } else wrong.push([q, E.ans[i]]) });
   const pct = Math.round(sc / E.qs.length * 100), pass = pct >= 60, k = lg() + "_" + E.lv, b = store.get("exam_best", {});
   if (b[k] == null || pct > b[k]) b[k] = pct; store.set("exam_best", b);
+  try { localStorage.removeItem("exam_session") } catch (e) {}
   document.dispatchEvent(new CustomEvent("quizdone", { detail: pct }));
   $("#exBox").innerHTML = `<div class="quiz-card"><h3>${pass ? "🎉 ناجح! مبروك" : "📚 لم تنجح هذه المرة"}</h3><div class="score">${pct}%</div><p>${sc} من ${E.qs.length} إجابة صحيحة في نموذج ${E.lv} · أفضل نتيجة: ${b[k]}%</p>
   <div class="ex-res">${Object.entries(per).map(([s, [a, n]]) => `<div><b>${SEC[s]}</b><br>${a} / ${n}</div>`).join("")}</div>

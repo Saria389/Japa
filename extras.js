@@ -53,6 +53,15 @@ function renderDash() {
   const day = Math.floor(Date.now() / 864e5), w = v[day % v.length];
   const goal = store.get("xp_goal", 50), got = xpToday(), pct = Math.min(100, Math.round(got / goal * 100));
   const last = store.get("last_page", "");
+  const learnLanguage = store.get("learnLang", "ja");
+  const course = store.get("course_progress_" + learnLanguage, learnLanguage === "ja" ? { lv: "N5", index: 0 } : { lv: "A1", index: 0 });
+  const courseLevel = window.SARI && SARI.LEVELS ? SARI.LEVELS[course.lv] : null;
+  const courseLesson = courseLevel && courseLevel.lessons ? courseLevel.lessons[course.index] : null;
+  const resume = courseLesson
+    ? `<div class="x-big" style="font-size:20px">${course.lv} — ${courseLesson.title}</div><button class="btn-action" data-page="curriculum" data-course-lv="${esc(course.lv)}" data-course-index="${course.index}">تابع الدرس ←</button>`
+    : last && PAGE_NAMES[last]
+      ? `<div class="x-big" style="font-size:22px">${PAGE_NAMES[last]}</div><button class="btn-action" data-page="${last}">تابع ←</button>`
+      : `<p>ابدأ بالحروف ثم انتقل للدروس.</p><button class="btn-action" data-page="letters">ابدأ ←</button>`;
   $("#xDash").innerHTML = `
   <div class="card"><small>📅 كلمة اليوم — اضغط لسماعها</small><div class="x-wod" data-say="${esc(say1(w))}">${w[0]}</div>
     ${w[0] !== w[1] ? `<div class="word-kana">${w[1]}</div>` : ""}${w[2] ? `<div class="word-ro">${w[2]}</div>` : ""}<div class="word-ar">${w[3]}</div></div>
@@ -60,11 +69,25 @@ function renderDash() {
     <small>${pct >= 100 ? "🏆 حققت هدف اليوم!" : "حلّ اختباراً أو راجع بطاقات لتكسب نقاطاً."}</small>
     <div class="speed-row" style="margin:0">${[20, 50, 100].map(n => `<button class="tab-btn ${n === goal ? "active" : ""}" data-xgoal="${n}">${n}</button>`).join("")}</div></div>
   <div class="card"><small>🔥 أيام متتالية</small><div class="x-big">${streak()}</div><small>ادخل كل يوم ولو 5 دقائق لتحافظ على السلسلة.</small></div>
-  <div class="card"><small>▶️ تابع من حيث توقفت</small>${last && PAGE_NAMES[last] ? `<div class="x-big" style="font-size:22px">${PAGE_NAMES[last]}</div><button class="btn-action" data-page="${last}">تابع ←</button>` : `<p>ابدأ بالحروف ثم انتقل للدروس.</p><button class="btn-action" data-page="letters">ابدأ ←</button>`}</div>`;
+  <div class="card"><small>▶️ تابع من حيث توقفت</small>${resume}</div>`;
 }
 document.addEventListener("click", e => {
   const g = e.target.closest("[data-xgoal]"); if (g) { store.set("xp_goal", +g.dataset.xgoal); renderDash() }
-  const p = e.target.closest("[data-page]"); if (p) { const id = p.dataset.page; if (id !== "home" && PAGE_NAMES[id]) store.set("last_page", id); if (id === "home") setTimeout(renderDash, 0) }
+  const p = e.target.closest("[data-page]"); if (p) {
+    const id = p.dataset.page;
+    if (id !== "home" && PAGE_NAMES[id]) store.set("last_page", id);
+    if (p.dataset.courseLv && window.SARI) {
+      const lv = p.dataset.courseLv, index = +p.dataset.courseIndex;
+      const language = store.get("learnLang", "ja");
+      store.set("course_progress_" + language, { lv, index });
+      setTimeout(() => {
+        SARI.renderLevel(lv);
+        const lesson = document.querySelector(`#lvContent [data-course-lesson="${index}"]`);
+        if (lesson) { lesson.open = true; lesson.scrollIntoView({ block: "start", behavior: "smooth" }) }
+      }, 0);
+    }
+    if (id === "home") setTimeout(renderDash, 0)
+  }
 });
 window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (PAGE_NAMES[id]) store.set("last_page", id) });
 

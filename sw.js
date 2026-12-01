@@ -1,6 +1,6 @@
 /* sw.js — يعمل الموقع بدون إنترنت، ويجلب التحديثات تلقائياً.
    عند تعديل أي ملف ارفع رقم الإصدار هنا ليتحدّث عند المستخدمين. */
-const CACHE_NAME = 'sari-app-v8';
+const CACHE_NAME = 'sari-app-v17';
 const FILES_TO_CACHE = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const FILES_TO_CACHE = [
   './quiz2.js',
   './exam.js',
   './culture.js',
+  './content-expansion.js',
   './ui.js',
   './themes.js',
   './cloud.js',

@@ -68,7 +68,13 @@ function listen(it) {
   rec.onresult = e => { got = true; verdict(it, [...e.results[0]].map(x => x.transcript)) };
   rec.onerror = e => { got = true; res.innerHTML = `<div class="feedback wrong" style="display:block">${{ "not-allowed": "🚫 لم يُسمح بالميكروفون. فعّله من إعدادات المتصفح.", "service-not-allowed": "🚫 لم يُسمح بالميكروفون.", "no-speech": "🔇 لم أسمع صوتاً، حاول مجدداً.", "network": "🌐 خدمة التعرف تحتاج اتصالاً بالإنترنت.", "language-not-supported": "⚠️ هذه اللغة غير مدعومة في متصفحك." }[e.error] || "⚠️ تعذّر التعرف: " + e.error}</div>` };
   rec.onend = () => { mic.classList.remove("rec"); mic.textContent = "🎤 حاول مرة أخرى"; if (!got) res.innerHTML = `<div class="feedback wrong" style="display:block">🔇 لم أسمع صوتاً، حاول مجدداً.</div>` };
-  try { rec.start() } catch (e) {}
+  try {
+    rec.start();
+  } catch (e) {
+    mic.classList.remove("rec");
+    mic.textContent = "🎤 حاول مرة أخرى";
+    res.innerHTML = `<div class="feedback wrong" style="display:block">تعذّر تشغيل الميكروفون. تحقق من السماح باستخدامه ثم حاول مجدداً.</div>`;
+  }
 }
 function verdict(it, heard) {
   const sc = score(heard, it, Q.l), pct = Math.round(sc * 100);

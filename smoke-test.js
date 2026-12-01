@@ -91,6 +91,9 @@ const interactiveChecks = [
 for (const [file, pattern, label] of interactiveChecks) {
   check(pattern.test(fs.readFileSync(path.join(root, file), "utf8")), `${label} is missing in ${file}`);
 }
+const audioSource = fs.readFileSync(path.join(root, "audio.js"), "utf8");
+check(/ar-SA/.test(audioSource), "Arabic speech locale ar-SA is missing");
+check(/Arabic|arabic|عربي/.test(audioSource), "Arabic voice ranking is missing");
 
 const languageScripts = {
   en: "levels-en.js",
@@ -114,6 +117,7 @@ for (const [language, file] of Object.entries(languageScripts)) {
       check(expansion.includes(language + ":"), `Content expansion is missing ${language}`);
     }
     check(/lesson\(/.test(expansion), "Content expansion is missing lesson definitions");
+    check(/mergeExpandedLessons/.test(html), "Expanded lessons are not wired into the lesson renderer");
   }
 }
 

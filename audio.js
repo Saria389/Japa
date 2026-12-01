@@ -11,8 +11,8 @@ const CFG = Object.assign({ speed: 1, fx: true, voices: {} }, LS.get("audio_cfg"
 const save = () => LS.set("audio_cfg", CFG);
 const TAG = { ja: "ja-JP", en: "en-US", tr: "tr-TR", ar: "ar-SA" };
 const NAME = { ja: "اليابانية", en: "الإنجليزية", tr: "التركية", ar: "العربية" };   // بدون أعلام: ويندوز يعرضها كحروف (JP, GB)
-const BASE = { ja: .88, en: .92, tr: .9, ar: .85 };   // سرعة عادية واضحة لكل لغة
-const SAMPLE = { ja: "こんにちは。わたしはサリです。よろしくおねがいします。", en: "Hello! My name is Sari. Nice to meet you.", tr: "Merhaba! Benim adım Sari. Memnun oldum.", ar: "مرحباً، اسمي ساري. تشرفت بمعرفتك." };
+const BASE = { ja: .88, en: .92, tr: .9, ar: .78 };   // العربية أبطأ قليلاً للوضوح
+const SAMPLE = { ja: "こんにちは。わたしはサリです。よろしくおねがいします。", en: "Hello! My name is Sari. Nice to meet you.", tr: "Merhaba! Benim adım Sari. Memnun oldum.", ar: "مرحباً بكم. اسمي ساري، وتشرفت بمعرفتكم. اليوم سنتعلم العربية خطوة بخطوة." };
 const learn = () => LS.get("learnLang", "ja");
 const ua = navigator.userAgent;
 
@@ -22,10 +22,17 @@ function detect(text, hint) {
   if (/[぀-ヿ㐀-鿿ｦ-ﾟ]/.test(text)) return "ja";
   if (/[؀-ۿ]/.test(text)) return "ar";
   if (/[çğıöşüÇĞİÖŞÜ]/.test(text)) return "tr";
-  if (h === "en" || h === "tr") return h;
+  if (h === "ar" || h === "en" || h === "tr") return h;
   return learn() === "tr" ? "tr" : "en";
 }
-const clean = t => String(t || "").replace(/\s\/\s.*$/, "").replace(/\p{Extended_Pictographic}|️/gu, "").replace(/[～〜~＿_]/g, "").trim();
+const clean = t => String(t || "")
+  .replace(/\s\/\s.*$/, "")
+  .replace(/\p{Extended_Pictographic}|️/gu, "")
+  .replace(/[～〜~＿_]/g, "")
+  .replace(/\u0640/g, "")
+  .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+  .replace(/\s+/g, " ")
+  .trim();
 
 /* ===== اختيار أوضح صوت ===== */
 let VOICES = [], box = null;
@@ -33,6 +40,10 @@ const vlang = v => String(v.lang || "").replace("_", "-").toLowerCase();
 const forLang = l => VOICES.filter(v => vlang(v).startsWith(l));
 function rank(v, l) {
   const n = v.name || ""; let s = vlang(v) === TAG[l].toLowerCase() ? 6 : 3;
+  if (l === "ar") {
+    if (/^(ar-sa|ar-eg|ar-ae|ar-jo|ar-iq|ar-ma)/.test(vlang(v))) s += 4;
+    if (/arabic|عربي|nora|hala|salama|sara|layan|zariyah/i.test(n)) s += 8;
+  }
   if (/natural|neural|online|premium|enhanced|wavenet|siri/i.test(n)) s += 10;
   if (/google/i.test(n)) s += 7;
   if (/microsoft/i.test(n)) s += 3;
@@ -106,7 +117,9 @@ function playAll(items, btn) {
     if (my !== seq) return;
     if (i >= items.length) { setPlayBtn(null); return }
     const it = items[i++], u = new SpeechSynthesisUtterance(it.text);
-    u.rate = .9; u._el = it.el;
+    const language = detect(it.text);
+    u.lang = TAG[language];
+    u.rate = (language === "ar" ? .78 : .9); u._el = it.el;
     if (it.el && it.el.scrollIntoView) it.el.scrollIntoView({ block: "nearest", behavior: "smooth" });
     u.addEventListener("end", () => setTimeout(next, 450));
     u.addEventListener("error", e => { if (!/interrupted|canceled/.test(e.error)) setTimeout(next, 200) });

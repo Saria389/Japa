@@ -92,12 +92,99 @@ async function aiStart() {
   Q = { mode: "ai", i: 0, sc: 0, miss: [], qs: data.questions.map(q => ({ it: { k: "ai|" + q.q }, ty: "ai", tyName: "🤖 " + (q.type || "سؤال ذكي"), q: `<div class="pr-sent" style="font-size:20px">${mini(q.q)}</div>${q.say ? playBtns(q.say) : ""}`, plain: q.q, o: q.o, a: q.o[q.a], say: q.say || "", note: q.ex || "" })) };
   show();
 }
+function startStructured(mode, n) {
+  const sentences = allItems().filter(i => i.t === "s").map(i => i.v).filter(v => v && v[0] && v[3]);
+  const grammarItems = Object.keys(S.LEVELS).flatMap(lv => S.LEVELS[lv].lessons.flatMap(l => l.grammar.map(g => ({ g, lv }))));
+  const qs = [];
+  if (mode === "order") {
+    shuffle(sentences).slice(0, n).forEach(v => {
+      const text = String(v[0]).replace(/[.!?。！？؟]/g, "");
+      const words = lg() === "ja" ? text.match(/.{1,2}(?=(?:[。.!?！？؟]|$))/g) || [text] : text.trim().split(/\s+/);
+      if (words.length < 2) return;
+      const correct = words.join(lg() === "ja" ? "" : " ");
+      qs.push({
+        it: { k: "order|" + text }, ty: "order", tyName: "🧩 ترتيب الجمل",
+        q: `<p>رتّب الكلمات لتكوين الجملة الصحيحة:</p><div class="quiz-hint">${esc(v[3])}</div>`,
+        o: shuffle(words), a: correct, say: v[1] || v[0], note: correct,
+        noteOrder: true
+      });
+    });
+  } else {
+    shuffle(grammarItems).slice(0, n).forEach(x => {
+      const example = x.g[2], word = example && example[0];
+      if (!example || !word) return;
+      const parts = String(word).trim().split(/\s+/);
+      if (parts.length < 2) return;
+      const blankIndex = Math.floor(parts.length / 2);
+      const blank = parts.map((p,i)=>i === blankIndex ? "___" : p).join(" ");
+      const wrongPool = Object.keys(S.LEVELS).flatMap(lv=>S.LEVELS[lv].lessons.flatMap(l=>l.vocab.map(v=>v[0])));
+      const alternatives = uniq(wrongPool, parts[blankIndex]).slice(0,3);
+      qs.push({
+        it: { k: "grammar|" + x.lv + "|" + x.g[0] }, ty: "grammar", tyName: "✏️ قواعد وفراغات",
+        q: `<p>اختر الصياغة الصحيحة:</p><div class="pr-sent">${esc(blank)}</div><p class="quiz-hint">${esc(x.g[1])}</p>`,
+        o: shuffle([parts[blankIndex], ...alternatives].filter(Boolean).slice(0,4)), a: parts[blankIndex],
+        say: word, note: `${x.g[0]} — ${word}`
+      });
+    });
+  }
+  if (!qs.length) { card.innerHTML = `<p>لا توجد عناصر كافية لهذا الوضع بعد.</p>`; return }
+  Q = { mode, i: 0, sc: 0, miss: [], qs };
+  $$("#quizModes .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  showStructured();
+}
+function showStructured() {
+  const q = Q.qs[Q.i];
+  if (!q) return end();
+  card.innerHTML = `<div class="ex-top"><span class="ex-sec">${q.tyName}</span><span>السؤال ${Q.i + 1} / ${Q.qs.length}</span><span>✔ ${Q.sc}</span></div>
+  <div class="bar"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div>${q.q}
+  ${q.noteOrder ? `<div id="orderTokens" class="quiz-options"></div><div class="speed-row" style="justify-content:center"><button type="button" class="btn-action" id="orderReset">إعادة الاختيار</button><button type="button" class="btn-action" id="orderCheck" disabled>تحقق ✓</button></div>` :
+    `<div class="quiz-options">${q.o.map((o,i)=>`<button type="button" class="opt" data-qi="${i}">${esc(o)}</button>`).join("")}</div>`}
+  <div id="qzFeed"></div>`;
+  if (q.noteOrder) {
+    const picked = [];
+    const renderTokens = () => {
+      $("#orderTokens").innerHTML = `<div style="width:100%;min-height:54px;padding:10px;border:1px dashed var(--line);border-radius:12px">${picked.map((w,i)=>`<button type="button" class="tab-btn" data-picked="${i}">${esc(w)}</button>`).join("")}</div>`;
+      const available = [];
+      q.o.forEach(w => { const used = picked.filter(p => p === w).length; const total = q.o.filter(o => o === w).length; if (used < total) available.push(w) });
+      [...new Set(available)].forEach(w => {
+        $("#orderTokens").insertAdjacentHTML("beforeend", `<button type="button" class="opt" data-token="${esc(w)}">${esc(w)}</button>`);
+      });
+      $$("#orderTokens [data-token]").forEach(b => b.onclick = () => { picked.push(b.dataset.token); $("#orderCheck").disabled = picked.length !== q.o.length; renderTokens() });
+      $$("#orderTokens [data-picked]").forEach(b => b.onclick = () => { picked.splice(+b.dataset.picked,1); $("#orderCheck").disabled = true; renderTokens() });
+    };
+    renderTokens();
+    $("#orderReset").onclick = () => { picked.splice(0); $("#orderCheck").disabled = true; renderTokens() };
+    $("#orderCheck").onclick = () => structuredAnswer(picked.join(lg() === "ja" ? "" : " ") === q.a, q);
+  } else {
+    $$("#quiz [data-qi]").forEach(b => b.onclick = () => structuredAnswer(q.o[+b.dataset.qi] === q.a, q, b));
+  }
+}
+function structuredAnswer(ok, q, chosenButton) {
+  if (Q.lock) return;
+  Q.lock = true;
+  const wrong = new Set(store.get(WRONG(), []));
+  if (ok) { Q.sc++; wrong.delete(q.it.k) } else { Q.miss.push(q); wrong.add(q.it.k) }
+  store.set(WRONG(), [...wrong].slice(-400));
+  if (chosenButton) {
+    $$("#quiz [data-qi]").forEach(x => { if (q.o[+x.dataset.qi] === q.a) x.classList.add("ok") });
+    if (!ok) chosenButton.classList.add("no");
+  }
+  $("#qzFeed").innerHTML = `<div class="feedback ${ok ? "correct" : "wrong"}" style="display:block">${ok ? "✨ صحيح!" : "❌ الصحيح: " + esc(q.a)}</div><p class="jp">${esc(q.note)}</p><button type="button" class="btn-action" id="qzNext">${Q.i === Q.qs.length-1 ? "النتيجة 🏁" : "التالي ←"}</button>`;
+  $("#qzNext").onclick = () => { Q.lock=false; Q.i++; showStructured() };
+}
 
 /* ===== تشغيل الاختبار ===== */
 let Q = null;
 function start(mode, n) {
   if (mode === "ai") { $$("#quizModes .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "ai")); aiPick(); return }
   n = n || store.get("qz_len", 10);
+  if(mode==="examwrong"){
+    const records=store.get("exam_wrong_"+lg(),[]);
+    if(!records.length){card.innerHTML="<p>🎉 لا توجد أخطاء امتحان محفوظة للمراجعة الآن.</p>";return}
+    const pool=records.slice(0,n).map((r,i)=>({k:"examwrong|"+i,it:{k:"examwrong|"+i},ty:"examwrong",tyName:"🧾 مراجعة أخطاء الامتحان",q:`<p>راجع هذا القسم: ${esc(r.section)}</p><div class="pr-sent">${esc(r.brief)}</div>`,o:shuffle([r.answer,...uniq(allItems().map(x=>x.v&&x.v[3]).filter(Boolean),r.answer).slice(0,3)]),a:r.answer,note:r.answer,say:""}));
+    Q={mode,i:0,sc:0,miss:[],qs:pool};show();return;
+  }
+  if (mode === "order" || mode === "grammar") { startStructured(mode, n); return }
   const items = itemsFor(mode);
   if (items.length < 4) { card.innerHTML = `<p>${mode === "wrong" ? "🎉 لا توجد أخطاء محفوظة للمراجعة الآن!" : "لا توجد عناصر كافية في هذا المستوى بعد."}</p>`; return }
   const pool = mode === "hira" || mode === "kata" ? items : allItems();
@@ -143,14 +230,14 @@ function end() {
 function intro() {
   const seenN = Object.keys(store.get(SEEN(), {})).length, wN = store.get(WRONG(), []).length, len = store.get("qz_len", 10);
   card.innerHTML = `<h3>اختر اختباراً من الأعلى 🎯</h3>
-  <p>كل اختبار يختار أسئلة جديدة بأنواع مختلفة: المعنى، العكسي، الاستماع، معنى الجمل${lg() === "ja" ? "، وقراءة الكانجي" : ""}.</p>
+  <p>كل اختبار يختار أسئلة جديدة: المعنى، العكسي، الاستماع، معنى الجمل، ترتيب الجمل، القواعد والفراغات${lg() === "ja" ? "، وقراءة الكانجي" : ""}.</p>
   <div class="speed-row" style="justify-content:center"><span>عدد الأسئلة:</span><div class="u-seg">${[10, 20, 30].map(x => `<button type="button" data-qzlen="${x}" class="${x === len ? "on" : ""}">${x}</button>`).join("")}</div></div>
   <p class="u-note">سُئلت حتى الآن عن ${seenN} عنصراً · أخطاء محفوظة للمراجعة: ${wN}</p>`;
 }
 /* أزرار الأنماط: نضيف «مختلط» و«أخطائي» ونأخذ التحكم بكل الأزرار */
 function decorate() {
   const m = $("#quizModes"); if (!m || m.querySelector('[data-mode="mix"]')) return;
-  m.insertAdjacentHTML("beforeend", `<button class="tab-btn" data-mode="mix">🎲 مختلط</button><button class="tab-btn" data-mode="wrong">🔁 أخطائي</button><button class="tab-btn" data-mode="ai">🤖 أسئلة ذكية</button>`);
+  m.insertAdjacentHTML("beforeend", `<button class="tab-btn" data-mode="mix">🎲 مختلط</button><button class="tab-btn" data-mode="wrong">🔁 أخطائي</button><button class="tab-btn" data-mode="examwrong">🧾 أخطاء الامتحان</button><button class="tab-btn" data-mode="order">🧩 ترتيب الجمل</button><button class="tab-btn" data-mode="grammar">✏️ قواعد وفراغات</button><button class="tab-btn" data-mode="ai">🤖 أسئلة ذكية</button>`);
 }
 new MutationObserver(() => { decorate(); intro() }).observe($("#quizModes"), { childList: true });
 document.addEventListener("click", e => {

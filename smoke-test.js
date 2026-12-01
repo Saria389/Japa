@@ -94,6 +94,15 @@ for (const [file, pattern, label] of interactiveChecks) {
 const audioSource = fs.readFileSync(path.join(root, "audio.js"), "utf8");
 check(/ar-SA/.test(audioSource), "Arabic speech locale ar-SA is missing");
 check(/Arabic|arabic|عربي/.test(audioSource), "Arabic voice ranking is missing");
+const quizSource=fs.readFileSync(path.join(root,"quiz2.js"),"utf8");
+check(/data-mode="order"/.test(quizSource),"Quiz order mode is missing");
+check(/data-mode="grammar"/.test(quizSource),"Quiz grammar mode is missing");
+check(/startStructured/.test(quizSource),"Structured quiz generator is missing");
+const examSource=fs.readFileSync(path.join(root,"exam.js"),"utf8");
+check(/unique\.slice\(0,20\)/.test(examSource),"Exam does not enforce 20 questions");
+check(/sec: "rev"/.test(examSource),"Exam reverse translation section is missing");
+check(/sec: "order"/.test(examSource),"Exam sentence ordering section is missing");
+check(/exam_wrong_/.test(examSource),"Exam wrong-answer review storage is missing");
 
 const languageScripts = {
   en: "levels-en.js",

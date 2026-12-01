@@ -26,7 +26,7 @@ ar: T(`اسمي أحمد. أسكن في دمشق. أعمل معلماً في م�
 };
 const MODELS = { ja: [["N5", "مبتدئ"], ["N4", "أساسي"], ["N3", "متوسط"]], en: [], tr: [], ar: [] };
 ["en", "tr", "ar"].forEach(l => MODELS[l] = [["A1", "مبتدئ"], ["A2", "أساسي"], ["B1", "متوسط"], ["B2", "فوق المتوسط"], ["C1", "متقدم"], ["C2", "إتقان"]]);
-const SEC = { voc: "📖 المفردات", gram: "🧩 القواعد", lis: "🎧 الاستماع", read: "📜 القراءة" };
+const SEC = { voc: "📖 المفردات", gram: "🧩 القواعد", lis: "🎧 الاستماع", read: "📜 القراءة", rev: "🔄 ترجمة عكسية", order: "🧩 ترتيب الجمل" };
 
 $("#nav").insertAdjacentHTML("beforeend", `<a href="#exam" data-page="exam" data-ar="🎓 نماذج الامتحان">🎓 نماذج الامتحان</a>`);
 $("main").insertAdjacentHTML("beforeend", `<div id="exam" class="page-section"><section class="box"><h2>نماذج الامتحان 🎓</h2>
@@ -51,11 +51,43 @@ function build(lv) {
   const allSents = Object.values(S.LEVELS).flatMap(x => x.lessons.flatMap(l => l.sentences)), qs = [];
   const wrongFrom = (pool, a) => shuffle([...new Set(pool.filter(m => m !== a))]).slice(0, 3);
   shuffle(voc).slice(0, 8).forEach(v => qs.push({ sec: "voc", q: `<div class="quiz-q">${esc(v[0])}</div>${v[0] !== v[1] ? `<div class="quiz-hint">${esc(v[1])}</div>` : ""}<p>ما معنى هذه الكلمة؟</p>`, o: shuffle([v[3], ...wrongFrom(voc.map(x => x[3]), v[3])]), a: v[3], brief: v[0] }));
+  shuffle(voc).slice(0, 3).forEach(v => {
+    const meanings = shuffle([...new Set(voc.map(x => x[0]).filter(x => x !== v[0]))]).slice(0, 3);
+    qs.push({ sec: "rev", q: `<div class="quiz-q" style="font-family:inherit;font-size:30px">${esc(v[3])}</div><p>اختر الكلمة أو التعبير الصحيح</p>`, o: shuffle([v[0], ...meanings]), a: v[0], brief: v[3] });
+  });
   const F = (window.SARI_PRACTICE && SARI_PRACTICE.FILL[lg()]) || [];
   shuffle(F).slice(0, 5).forEach(f => qs.push({ sec: "gram", q: `<p>اختر الكلمة المناسبة للفراغ:</p><div class="pr-sent">${esc(f[0]).replace(/＿+/, '<span class="pr-blank">؟</span>')}</div><p class="quiz-hint">${esc(f[5])}</p>`, o: shuffle(f.slice(1, 5)), a: f[1], brief: f[0].replace(/＿+/, f[1]) }));
   shuffle(sents).slice(0, 4).forEach(s => qs.push({ sec: "lis", q: `<p>استمع ثم اختر المعنى الصحيح:</p><div class="speed-row" style="justify-content:center"><button type="button" class="btn-action" data-say="${esc(s[1])}">🔊 استمع</button><button type="button" class="btn-action btn-ghost" data-say="${esc(s[1])}" data-slow="1">🐢 ببطء</button></div>`, o: shuffle([s[3], ...wrongFrom(allSents.map(x => x[3]), s[3])]), a: s[3], brief: s[0], auto: s[1] }));
+  shuffle(sents).slice(0, 2).forEach(s => {
+    const text = String(s[0]).replace(/[.!?。！？؟]/g, "");
+    const chunks = lg() === "ja" ? (text.match(/.{1,2}/g) || [text]) : text.trim().split(/\s+/);
+    if (chunks.length < 2) return;
+    qs.push({ sec: "order", q: `<p>رتّب الوحدات لتكوين الجملة الصحيحة</p><div class="quiz-hint">${esc(s[3])}</div><div class="quiz-options">${shuffle(chunks).map(c => `<button type="button" class="opt" data-order="${esc(c)}">${esc(c)}</button>`).join("")}</div><div id="orderResult" style="min-height:46px;margin-top:10px"></div>`, o: [text, ...shuffle(chunks).join("")], a: text, brief: text, interactive: true });
+  });
   shuffle(READ[lg()] || []).slice(0, 3).forEach(r => qs.push({ sec: "read", q: `<div class="ex-pass" data-say="${esc(r[0])}" title="اضغط للاستماع"><span>${esc(r[0])}</span><span class="spk">🔊</span></div><p style="margin-top:12px"><b>${esc(r[1])}</b></p><p class="quiz-hint">${esc(r[6] || "")}</p>`, o: shuffle(r.slice(2, 6)), a: r[2], brief: r[1] }));
-  return qs;
+  sents.slice(0, 5).forEach(s => {
+    if(!s||!s[3])return;
+    qs.push({
+      sec:"read",
+      q:`<div class="ex-pass" data-say="${esc(s[1]||s[0])}" title="اضغط للاستماع"><span>${esc(s[0])}</span><span class="spk">🔊</span></div><p style="margin-top:12px">اختر المعنى الصحيح للنص السابق.</p>`,
+      o:shuffle([s[3],...wrongFrom(allSents.map(x=>x[3]),s[3])]),
+      a:s[3],
+      brief:s[0]
+    });
+  });
+  const unique=[];
+  const seen=new Set();
+  shuffle(qs).forEach(q=>{
+    const key=q.sec+"|"+(q.brief||q.a);
+    if(!seen.has(key)){seen.add(key);unique.push(q)}
+  });
+  while(unique.length<20&&voc.length){
+    const v=voc[(unique.length+qs.length)%voc.length];
+    if(v&&v[3]){
+      unique.push({sec:"voc",q:`<div class="quiz-q">${esc(v[0])}</div><p>ما معنى هذه الكلمة؟</p>`,o:shuffle([v[3],...wrongFrom(voc.map(x=>x[3]),v[3])]),a:v[3],brief:v[0]});
+    }else break;
+  }
+  return unique.slice(0,20);
 }
 function start(lv) {
   if (!S.LEVELS[lv]) return;
@@ -83,10 +115,20 @@ function show() {
   const q = E.qs[E.i]; if (!q) return finish();
   $("#exBox").innerHTML = `<div class="quiz-card"><div class="ex-top"><span class="ex-sec">${SEC[q.sec]}</span><span>${E.lv} · السؤال ${E.i + 1} / ${E.qs.length}</span><span class="ex-time" id="exTime"></span></div>
   <div class="bar"><i style="width:${E.i / E.qs.length * 100}%"></i></div>${q.q}
-  <div class="quiz-options">${q.o.map((o, i) => `<button type="button" class="opt${E.ans[E.i] === o ? " sel" : ""}" data-xo="${i}">${esc(o)}</button>`).join("")}</div>
+  ${q.interactive ? "" : `<div class="quiz-options">${q.o.map((o, i) => `<button type="button" class="opt${E.ans[E.i] === o ? " sel" : ""}" data-xo="${i}">${esc(o)}</button>`).join("")}</div>`}
   <div class="speed-row" style="justify-content:center;margin-top:16px">${E.i ? `<button type="button" class="btn-action btn-ghost" id="exPrev">→ السابق</button>` : ""}<button type="button" class="btn-action" id="exNext" ${E.ans[E.i] == null ? "disabled" : ""}>${E.i === E.qs.length - 1 ? "إنهاء وتصحيح ✓" : "التالي ←"}</button></div>
   <p class="u-note" style="text-align:center"><button type="button" class="u-playall" id="exQuit">إنهاء الامتحان الآن</button></p></div>`;
   tick();
+  if (q.interactive) {
+    const chosen = [];
+    $$("#exBox [data-order]").forEach(b => b.onclick = () => {
+      chosen.push(b.dataset.order); b.disabled = true;
+      $("#orderResult").textContent = chosen.join(lg() === "ja" ? "" : " ");
+      E.ans[E.i] = chosen.join(lg() === "ja" ? "" : " ");
+      $("#exNext").disabled = false;
+      store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end});
+    });
+  }
   $$("#exBox [data-xo]").forEach(b => b.onclick = () => { E.ans[E.i] = q.o[+b.dataset.xo]; $$("#exBox [data-xo]").forEach(x => x.classList.toggle("sel", x === b)); $("#exNext").disabled = false; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}) });
   $("#exNext").onclick = () => { if (E.ans[E.i] == null) return; E.i++; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}); show() };
   if ($("#exPrev")) $("#exPrev").onclick = () => { E.i--; store.set("exam_session",{lv:E.lv,i:E.i,ans:E.ans,end:E.end}); show() };
@@ -97,18 +139,31 @@ function finish() {
   clearInterval(timer); if (!E) return;
   const per = {}, wrong = []; let sc = 0;
   E.qs.forEach((q, i) => { per[q.sec] = per[q.sec] || [0, 0]; per[q.sec][1]++; if (E.ans[i] === q.a) { sc++; per[q.sec][0]++ } else wrong.push([q, E.ans[i]]) });
+  const examWrong=store.get("exam_wrong_"+lg(),[]);
+  wrong.forEach(([q])=>{const item={section:q.sec,brief:q.brief,answer:q.a,lv:E.lv};if(!examWrong.some(x=>x.brief===item.brief&&x.answer===item.answer))examWrong.push(item)});
+  store.set("exam_wrong_"+lg(),examWrong.slice(-200));
   const pct = Math.round(sc / E.qs.length * 100), pass = pct >= 60, k = lg() + "_" + E.lv, b = store.get("exam_best", {});
   if (b[k] == null || pct > b[k]) b[k] = pct; store.set("exam_best", b);
   try { localStorage.removeItem("exam_session") } catch (e) {}
   document.dispatchEvent(new CustomEvent("quizdone", { detail: pct }));
+  const weakest=Object.entries(per).sort((a,b)=>(a[1][0]/a[1][1])-(b[1][0]/b[1][1]))[0];
+  const weakText=weakest?SEC[weakest[0]]:"مراجعة الدروس";
   $("#exBox").innerHTML = `<div class="quiz-card"><h3>${pass ? "🎉 ناجح! مبروك" : "📚 لم تنجح هذه المرة"}</h3><div class="score">${pct}%</div><p>${sc} من ${E.qs.length} إجابة صحيحة في نموذج ${E.lv} · أفضل نتيجة: ${b[k]}%</p>
   <div class="ex-res">${Object.entries(per).map(([s, [a, n]]) => `<div><b>${SEC[s]}</b><br>${a} / ${n}</div>`).join("")}</div>
+  <div class="warn">أضعف قسم لديك الآن: <b>${weakText}</b>. راجع دروس المستوى ثم أعد الامتحان.</div>
   <p>${pass ? "مستواك ممتاز في هذا النموذج. جرّب النموذج التالي!" : "راجع الأقسام التي أخطأت فيها، ثم أعد المحاولة. النجاح يبدأ من 60%."}</p>
   ${wrong.length ? `<details class="ex-rev"><summary><b>راجع أخطاءك (${wrong.length})</b></summary><ul>${wrong.map(([q, a]) => `<li>${SEC[q.sec]} — <span class="jp">${esc(q.brief)}</span><br>✔ ${esc(q.a)}${a != null ? ` · ✖ ${esc(a)}` : " · (لم تُجب)"}</li>`).join("")}</ul></details>` : ""}
-  <div class="speed-row" style="justify-content:center"><button type="button" class="btn-action" data-exam="${E.lv}">إعادة 🔄</button><button type="button" class="btn-action btn-ghost" id="exBack">كل النماذج</button></div></div>`;
+  <div class="speed-row" style="justify-content:center"><button type="button" class="btn-action" data-exam="${E.lv}">إعادة 🔄</button><button type="button" class="btn-action btn-ghost" data-page="curriculum" data-review-level="${E.lv}">راجع الدروس ←</button><button type="button" class="btn-action btn-ghost" id="exBack">كل النماذج</button></div></div>`;
   $("#exBack").onclick = intro; E = null;
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-exam]"); if (b) start(b.dataset.exam) });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-exam]"); if (b) start(b.dataset.exam);
+  const review=e.target.closest("[data-review-level]");
+  if(review&&window.SARI){
+    const lv=review.dataset.reviewLevel;
+    S.renderLevel(lv); go("curriculum");
+  }
+});
 document.addEventListener("change", e => { if (e.target.id === "learnLang") intro() });
 intro();
 window.SARI_EXAM = { start };

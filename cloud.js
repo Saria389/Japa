@@ -122,6 +122,7 @@ document.addEventListener("quizdone", e => {
 });
 document.addEventListener("click", e => { if (user && e.target.closest("[data-done],[data-rate],[data-fav],[data-srs],#diaryAdd,[data-del]")) pushSoon() });
 document.addEventListener("visibilitychange", () => { if (document.hidden && user) push() });
+window.addEventListener("online",()=>{if(user){push().then(ok=>{if(ok)msg("✅ عادت المزامنة بالإنترنت وتم حفظ تقدّمك.")})}});
 
 /* ===== لوحة المتصدرين ===== */
 async function board() {

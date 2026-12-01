@@ -284,9 +284,13 @@ if (!SR) mic.hidden = true;
 else mic.onclick = () => {
   try {
     if (window.speechSynthesis) speechSynthesis.cancel();
-    const r = new SR(); r.lang = "ar-SA"; r.interimResults = false;
+    const r = new SR(); r.lang = ({ja:"ja-JP",en:"en-US",tr:"tr-TR",ar:"ar-SA"})[lg()]||"ar-SA"; r.interimResults = false;
     r.onresult = e => send(e.results[0][0].transcript);
-    r.onerror = () => bot("لم أسمعك جيداً 🎤 حاول مجدداً أو اكتب سؤالك.", { np: 1 });
+    r.onerror = e => bot(({
+      "not-allowed":"🚫 لم يُسمح بالميكروفون. فعّله من إعدادات المتصفح.",
+      "no-speech":"🔇 لم أسمع صوتاً، حاول مجدداً.",
+      "network":"🌐 خدمة التعرف تحتاج اتصالاً بالإنترنت."
+    })[e.error]||"لم أسمعك جيداً 🎤 حاول مجدداً أو اكتب سؤالك.", { np: 1 });
     r.onend = () => mic.classList.remove("is-speaking");
     mic.classList.add("is-speaking"); r.start();
   } catch (x) { mic.classList.remove("is-speaking") }

@@ -103,6 +103,15 @@ check(/unique\.slice\(0,20\)/.test(examSource),"Exam does not enforce 20 questio
 check(/sec: "rev"/.test(examSource),"Exam reverse translation section is missing");
 check(/sec: "order"/.test(examSource),"Exam sentence ordering section is missing");
 check(/exam_wrong_/.test(examSource),"Exam wrong-answer review storage is missing");
+const stabilityChecks=[
+ ["spot-mistake.js","spot_wrong_","Spot-mistake review storage"],
+ ["cloud.js","window.addEventListener(\"online\"","Cloud reconnect sync"],
+ ["assistant.js","tr-TR","Assistant language-aware microphone"],
+ ["audio.js","ar-SA","Arabic speech locale"]
+];
+for(const [file,pattern,label] of stabilityChecks){
+  check(fs.readFileSync(path.join(root,file),"utf8").includes(pattern),`${label} is missing in ${file}`);
+}
 
 const languageScripts = {
   en: "levels-en.js",

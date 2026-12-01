@@ -78,7 +78,8 @@ function start(items) {
 }
 function show() {
   if (Q.i >= Q.items.length) return end();
-  const [t, , , , m] = Q.items[Q.i].split("|"), ts = toks(t);
+  const [t, e, , , m] = Q.items[Q.i].split("|"), ts = toks(t);
+  const errorIndex = Math.max(0,Math.min(+e||0,ts.length-1));
   $("#sBox").innerHTML = `<div class="quiz-card"><div class="bar"><i style="width:${Q.i / Q.items.length * 100}%"></i></div>
   <div class="quiz-hint">${Q.i + 1} / ${Q.items.length} · ${Q.pts} نقطة</div>
   <p>المعنى المقصود: ${esc(m)}</p><p>أيّ جزء خاطئ؟</p>
@@ -87,12 +88,18 @@ function show() {
 }
 function pick(i) {
   if (Q.lock) return; Q.lock = true;
-  const [t, e, fix, why] = Q.items[Q.i].split("|"), ts = toks(t), ok = i === +e;
-  document.querySelectorAll(".sp-tok").forEach(b => { if (+b.dataset.i === +e) b.classList.add("ok"); else if (+b.dataset.i === i) b.classList.add("no") });
-  if (ok) Q.pts += 10; else Q.missed.push(Q.items[Q.i]);
-  const fixed = [...ts]; if (fix === "(احذفها)") fixed.splice(+e, 1); else fixed[+e] = fix;
+  const [t, e, fix, why] = Q.items[Q.i].split("|"), ts = toks(t);
+  const errorIndex=Math.max(0,Math.min(+e||0,ts.length-1)),ok=i===errorIndex;
+  document.querySelectorAll(".sp-tok").forEach(b => { if (+b.dataset.i === errorIndex) b.classList.add("ok"); else if (+b.dataset.i === i) b.classList.add("no") });
+  if (ok) Q.pts += 10; else {
+    Q.missed.push(Q.items[Q.i]);
+    const wrong=store.get("spot_wrong_"+Q.l,[]);
+    if(!wrong.includes(Q.items[Q.i]))wrong.push(Q.items[Q.i]);
+    store.set("spot_wrong_"+Q.l,wrong.slice(-100));
+  }
+  const fixed = [...ts]; if (fix === "(احذفها)") fixed.splice(errorIndex, 1); else fixed[errorIndex] = fix;
   const full = join(Q.l, fixed);
-  $("#sRes").innerHTML = `<div class="feedback ${ok ? "correct" : "wrong"}" style="display:block">${ok ? "✨ أحسنت، وجدت الخطأ!" : "❌ الخطأ كان في: " + esc(ts[+e])}</div>
+  $("#sRes").innerHTML = `<div class="feedback ${ok ? "correct" : "wrong"}" style="display:block">${ok ? "✨ أحسنت، وجدت الخطأ!" : "❌ الخطأ كان في: " + esc(ts[errorIndex])}</div>
   <div class="sp-fix">✔ ${esc(full)}</div><p>${esc(why)}</p>
   <div class="speed-row" style="justify-content:center"><button class="btn-action btn-ghost" id="sHear">🔊 استمع</button><button class="btn-action" id="sNext">التالي ←</button></div>`;
   $("#sHear").onclick = () => speak(full, Q.l); $("#sNext").onclick = () => { Q.lock = false; Q.i++; show() };
